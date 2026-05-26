@@ -4,8 +4,9 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-
+	"github.com/Ericles-Miller/URL_shortener/repository"
 	"github.com/Ericles-Miller/URL_shortener/api"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -17,9 +18,14 @@ func main() {
 }
 
 func run() error {
-	db := make(map[string]string)	
+	rdb := redis.NewClient(&redis.Options{
+		Addr: "localhost:6379",
+		Password: "",
+		DB: 0,
+	})
 
-	handler := api.NewHandler(db)
+	repository := repository.NewRedis(rdb)
+	handler := api.NewHandler(repository)
 
 	s := http.Server{
 		ReadTimeout: 5 * 
@@ -30,10 +36,10 @@ func run() error {
 		IdleTimeout: time.Minute,
 	}
 
+	slog.Info("Server is running")
 	if err := s.ListenAndServe(); err != nil {
 		return err
 	}
-
 	return nil
 }
 
